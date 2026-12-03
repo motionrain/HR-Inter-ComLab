@@ -29,13 +29,9 @@
 
 ---
 
-## Installation aus den 3 ZIP-Parts
+## Screenshot
 
-Alle 3 ZIP-Archive enthalten denselben Zielordner `hr-inter-comlab/`:
-
-1. **`hr-inter-comlab-v5-part1-core.zip`** — Server, Backend, Konfiguration & Windows/Linux-Installer
-2. **`hr-inter-comlab-v5-part2-frontend.zip`** — Next.js / React / Tailwind Benutzeroberfläche (`src/`)
-3. **`hr-inter-comlab-v5-part3-assets.zip`** — Logos, App-Icons, Favicons & GitHub-Banner (`public/` & `brand-assets/`)
+(./brand-assets/github-banner.png)
 
 ### Windows (10 / 11)
 1. Alle 3 ZIP-Dateien in **denselben Zielordner** entpacken *(oder Part 1 entpacken und Part 2 & 3 einfach daneben liegen lassen — das Setup-Skript entpackt sie automatisch mit!)*.
