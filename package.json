@@ -1,7 +1,7 @@
 {
   "name": "hr-inter-comlab",
-  "version": "1.0.0",
-  "description": "HR inter ComLab - Lokaler Discord-ähnlicher Netzwerk-Chat (Next.js, React, Tailwind CSS, Socket.IO)",
+  "version": "5.0.0",
+  "description": "HR inter ComLab v5 - Lokaler Discord-ähnlicher Netzwerk-Chat mit HTTPS, Voice, Moderation, Profilen & eigenen Emojis",
   "private": true,
   "scripts": {
     "dev": "node server.js",
@@ -13,6 +13,7 @@
     "cross-env": "^7.0.3",
     "lucide-react": "^0.460.0",
     "next": "14.2.18",
+    "node-forge": "^1.3.1",
     "qrcode": "^1.5.4",
     "react": "18.3.1",
     "react-dom": "18.3.1",

@@ -1,35 +1,57 @@
 @echo off
 chcp 65001 >nul
 setlocal EnableDelayedExpansion
-title HR inter ComLab - Vollinstallation und Start (Windows)
+title HR inter ComLab v5 - Vollinstallation und Start (Windows)
 
 cd /d "%~dp0"
 
 echo ============================================================
-echo   HR inter ComLab - Interner Netzwerk-Chat (Windows Setup)
+echo   HR inter ComLab v5 - Setup (HTTPS, Voice, Moderation)
 echo ============================================================
 echo.
 
-REM Projektordner pruefen oder ZIP automatisch entpacken
+REM Falls die 3 ZIP-Parts im selben Ordner oder eine Ebene darueber liegen, automatisch entpacken
+for %%Z in (hr-inter-comlab-v5-part1-core.zip hr-inter-comlab-v5-part2-frontend.zip hr-inter-comlab-v5-part3-assets.zip) do (
+    if exist "%%Z" (
+        echo [INFO] Entpacke %%Z ...
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -Path '%%Z' -DestinationPath '.' -Force"
+    )
+    if exist "..\%%Z" (
+        if not exist "src\app\page.js" (
+            echo [INFO] Entpacke ..\%%Z ...
+            powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -Path '..\%%Z' -DestinationPath '..' -Force"
+        ) else if not exist "public\logo.svg" (
+            echo [INFO] Entpacke ..\%%Z ...
+            powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -Path '..\%%Z' -DestinationPath '..' -Force"
+        )
+    )
+)
+
 if exist "package.json" goto :found_project
 if exist "hr-inter-comlab\package.json" (
     cd /d "hr-inter-comlab"
     goto :found_project
 )
-if exist "hr-inter-comlab.zip" (
-    echo [INFO] Entpacke hr-inter-comlab.zip ...
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -Path 'hr-inter-comlab.zip' -DestinationPath '.' -Force"
-    if exist "hr-inter-comlab\package.json" cd /d "hr-inter-comlab"
-    if exist "package.json" goto :found_project
-)
 
 echo [FEHLER] package.json nicht gefunden!
-echo Bitte starte diese Datei im entpackten "hr-inter-comlab"-Ordner.
+echo Bitte entpacke alle 3 Parts [Part 1, Part 2, Part 3] in denselben Ordner.
 pause
 exit /b 1
 
 :found_project
-REM 1. Node.js pruefen
+if not exist "src\app\page.js" (
+    echo [FEHLER] Frontend-Dateien fehlen [src\app\page.js]!
+    echo Bitte entpacke auch "hr-inter-comlab-v5-part2-frontend.zip" in denselben Ordner.
+    pause
+    exit /b 1
+)
+
+if not exist "public\logo.svg" (
+    echo [HINWEIS] Logo- und Icon-Assets aus Part 3 fehlen noch [public\logo.svg].
+    echo           Bitte entpacke auch "hr-inter-comlab-v5-part3-assets.zip" in denselben Ordner.
+    echo.
+)
+
 where node >nul 2>&1
 if not errorlevel 1 goto :node_ok
 
@@ -63,7 +85,6 @@ exit /b 0
 for /f "tokens=*" %%v in ('node -v') do set "NODE_VER=%%v"
 echo [1/4] Node.js gefunden: !NODE_VER!
 
-REM 2. Pakete installieren
 echo.
 echo [2/4] Installiere Pakete [npm install]...
 call npm install
@@ -73,7 +94,6 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM 3. Produktions-Build erstellen
 echo.
 echo [3/4] Erstelle Next.js Produktions-Build [npm run build]...
 call npm run build
@@ -83,44 +103,45 @@ if errorlevel 1 (
     exit /b 1
 )
 
-REM 4. Windows-Firewall fuer LAN-Zugriff pruefen
-if "%PORT%"=="" set "PORT=3000"
-set "FW_RULE=HR inter ComLab LAN Chat Port %PORT%"
+if "%HTTPS_PORT%"=="" set "HTTPS_PORT=3443"
+if "%HTTP_PORT%"=="" set "HTTP_PORT=3000"
+set "FW_RULE_HTTPS=HR inter ComLab HTTPS Port %HTTPS_PORT%"
+set "FW_RULE_HTTP=HR inter ComLab HTTP Redirect Port %HTTP_PORT%"
 
 echo.
-echo [4/4] Pruefe Windows-Firewall fuer Port %PORT%...
-netsh advfirewall firewall show rule name="%FW_RULE%" >nul 2>&1
+echo [4/4] Pruefe Windows-Firewall fuer Port %HTTPS_PORT% [HTTPS] und %HTTP_PORT% [Weiterleitung]...
+netsh advfirewall firewall show rule name="%FW_RULE_HTTPS%" >nul 2>&1
 if not errorlevel 1 (
-    echo       Firewall-Regel ist bereits aktiv.
+    echo       Firewall-Regeln sind bereits aktiv.
     goto :start_server
 )
 
-echo       Damit Smartphones und andere PCs im WLAN zugreifen koennen, muss Port %PORT% freigegeben werden.
+echo       Damit Smartphones und PCs im WLAN chatten und sprechen koennen, werden die Ports freigegeben.
 set "FW_ANS=J"
-set /p "FW_ANS=       Firewall-Regel jetzt einrichten? [J/n]: "
+set /p "FW_ANS=       Firewall-Regeln jetzt einrichten? [J/n]: "
 if /i not "!FW_ANS!"=="J" if /i not "!FW_ANS!"=="Y" goto :start_server
 
-REM Pruefen, ob Skript bereits als Administrator laeuft
 net session >nul 2>&1
 if not errorlevel 1 goto :fw_add_direct
 
-echo       Fordere Administratorrechte fuer Firewall-Regel an...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'netsh' -ArgumentList 'advfirewall','firewall','add','rule','name=\"%FW_RULE%\"','dir=in','action=allow','protocol=TCP','localport=%PORT%','profile=private' -Verb RunAs -Wait"
+echo       Fordere Administratorrechte fuer Firewall-Regeln an...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'netsh' -ArgumentList 'advfirewall','firewall','add','rule','name=\"%FW_RULE_HTTPS%\"','dir=in','action=allow','protocol=TCP','localport=%HTTPS_PORT%','profile=private' -Verb RunAs -Wait"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'netsh' -ArgumentList 'advfirewall','firewall','add','rule','name=\"%FW_RULE_HTTP%\"','dir=in','action=allow','protocol=TCP','localport=%HTTP_PORT%','profile=private' -Verb RunAs -Wait"
 goto :start_server
 
 :fw_add_direct
-netsh advfirewall firewall add rule name="%FW_RULE%" dir=in action=allow protocol=TCP localport=%PORT% profile=private >nul
-echo       Firewall-Regel wurde erfolgreich hinzugefuegt.
+netsh advfirewall firewall add rule name="%FW_RULE_HTTPS%" dir=in action=allow protocol=TCP localport=%HTTPS_PORT% profile=private >nul
+netsh advfirewall firewall add rule name="%FW_RULE_HTTP%" dir=in action=allow protocol=TCP localport=%HTTP_PORT% profile=private >nul
+echo       Firewall-Regeln wurden erfolgreich hinzugefuegt.
 
 :start_server
 echo.
 echo ============================================================
-echo   Installation abgeschlossen! Starte HR inter ComLab...
+echo   Installation abgeschlossen! Starte HR inter ComLab v5...
 echo ============================================================
 echo.
 
-REM Browser nach 3 Sekunden im Hintergrund oeffnen
-start "" /min powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Sleep -Seconds 3; Start-Process 'http://localhost:%PORT%'"
+start "" /min powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Sleep -Seconds 3; Start-Process 'https://localhost:%HTTPS_PORT%'"
 
 set "NODE_ENV=production"
 node server.js

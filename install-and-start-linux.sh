@@ -4,39 +4,37 @@ set -e
 cd "$(dirname "$0")"
 
 echo "============================================================"
-echo "  HR inter ComLab - Interner Netzwerk-Chat (Linux Setup)"
+echo "  HR inter ComLab v5 - Linux Setup (HTTPS, Voice & Rollen)"
 echo "============================================================"
 echo ""
 
-# Falls das Skript neben der ZIP liegt, automatisch entpacken
-if [ ! -f "package.json" ]; then
-  if [ -f "hr-inter-comlab/package.json" ]; then
-    cd "hr-inter-comlab"
-  elif [ -f "hr-inter-comlab.zip" ]; then
-    echo "[INFO] Entpacke hr-inter-comlab.zip ..."
-    if ! command -v unzip >/dev/null 2>&1; then
-      if command -v apt-get >/dev/null 2>&1; then
-        sudo apt-get update && sudo apt-get install -y unzip
-      elif command -v dnf >/dev/null 2>&1; then
-        sudo dnf install -y unzip
-      elif command -v pacman >/dev/null 2>&1; then
-        sudo pacman -Sy --noconfirm unzip
-      fi
-    fi
-    unzip -o hr-inter-comlab.zip
-    if [ -f "hr-inter-comlab/package.json" ]; then
-      cd "hr-inter-comlab"
-    fi
+# Automatisch Part 1-3 entpacken, falls sie neben dem Ordner liegen
+for Z in hr-inter-comlab-v5-part1-core.zip hr-inter-comlab-v5-part2-frontend.zip hr-inter-comlab-v5-part3-assets.zip; do
+  if [ -f "$Z" ]; then
+    echo "[INFO] Entpacke $Z ..."
+    unzip -o "$Z" >/dev/null
+  elif [ -f "../$Z" ] && { [ ! -f "src/app/page.js" ] || [ ! -f "public/logo.svg" ]; }; then
+    echo "[INFO] Entpacke ../$Z ..."
+    (cd .. && unzip -o "$Z" >/dev/null)
   fi
+done
+
+if [ ! -f "package.json" ] && [ -f "hr-inter-comlab/package.json" ]; then
+  cd "hr-inter-comlab"
 fi
 
 if [ ! -f "package.json" ]; then
-  echo "[FEHLER] package.json nicht gefunden!"
-  echo "Bitte führe dieses Skript im entpackten 'hr-inter-comlab'-Ordner oder neben 'hr-inter-comlab.zip' aus."
+  echo "[FEHLER] package.json nicht gefunden! Bitte alle 3 Parts in denselben Ordner entpacken."
   exit 1
 fi
 
-PORT="${PORT:-3000}"
+if [ ! -f "src/app/page.js" ]; then
+  echo "[FEHLER] Frontend fehlt (src/app/page.js). Bitte auch hr-inter-comlab-v5-part2-frontend.zip in denselben Ordner entpacken."
+  exit 1
+fi
+
+HTTPS_PORT="${HTTPS_PORT:-3443}"
+HTTP_PORT="${HTTP_PORT:-3000}"
 
 # 1. Node.js >= 18 prüfen / installieren
 NEED_NODE=0
@@ -72,39 +70,38 @@ if [ "$NEED_NODE" -eq 1 ]; then
   echo "      Installiert: $(node -v)"
 fi
 
-# 2. Pakete installieren
 echo ""
 echo "[2/4] Installiere Pakete (npm install)..."
 npm install
 
-# 3. Produktions-Build erstellen
 echo ""
 echo "[3/4] Erstelle Next.js Produktions-Build (npm run build)..."
 npm run build
 
-# 4. Firewall prüfen (ufw / firewalld)
 echo ""
-echo "[4/4] Prüfe Linux-Firewall für Port ${PORT}/tcp..."
+echo "[4/4] Prüfe Linux-Firewall für Port ${HTTPS_PORT}/tcp (HTTPS) & ${HTTP_PORT}/tcp (Redirect)..."
 if command -v ufw >/dev/null 2>&1 && sudo ufw status 2>/dev/null | grep -q "Status: active"; then
-  if ! sudo ufw status | grep -q "${PORT}/tcp"; then
-    read -r -p "      UFW-Firewall ist aktiv. Port ${PORT}/tcp für das LAN freigeben? [J/n]: " FW_ANS
+  if ! sudo ufw status | grep -q "${HTTPS_PORT}/tcp"; then
+    read -r -p "      UFW-Firewall ist aktiv. Ports ${HTTPS_PORT}/tcp & ${HTTP_PORT}/tcp fürs LAN freigeben? [J/n]: " FW_ANS
     FW_ANS="${FW_ANS:-J}"
     if [[ "$FW_ANS" =~ ^[JjYy]$ ]]; then
-      sudo ufw allow "${PORT}/tcp" comment "HR inter ComLab LAN Chat"
+      sudo ufw allow "${HTTPS_PORT}/tcp" comment "HR inter ComLab HTTPS"
+      sudo ufw allow "${HTTP_PORT}/tcp" comment "HR inter ComLab HTTP Redirect"
     fi
   else
-    echo "      UFW-Regel für Port ${PORT}/tcp ist bereits aktiv."
+    echo "      UFW-Regel für Port ${HTTPS_PORT}/tcp ist bereits aktiv."
   fi
 elif command -v firewall-cmd >/dev/null 2>&1 && sudo firewall-cmd --state >/dev/null 2>&1; then
-  if ! sudo firewall-cmd --list-ports | grep -q "${PORT}/tcp"; then
-    read -r -p "      firewalld ist aktiv. Port ${PORT}/tcp freigeben? [J/n]: " FW_ANS
+  if ! sudo firewall-cmd --list-ports | grep -q "${HTTPS_PORT}/tcp"; then
+    read -r -p "      firewalld ist aktiv. Ports ${HTTPS_PORT}/tcp & ${HTTP_PORT}/tcp freigeben? [J/n]: " FW_ANS
     FW_ANS="${FW_ANS:-J}"
     if [[ "$FW_ANS" =~ ^[JjYy]$ ]]; then
-      sudo firewall-cmd --add-port="${PORT}/tcp" --permanent
+      sudo firewall-cmd --add-port="${HTTPS_PORT}/tcp" --permanent
+      sudo firewall-cmd --add-port="${HTTP_PORT}/tcp" --permanent
       sudo firewall-cmd --reload
     fi
   else
-    echo "      firewalld-Regel für Port ${PORT}/tcp ist bereits aktiv."
+    echo "      firewalld-Regel für Port ${HTTPS_PORT}/tcp ist bereits aktiv."
   fi
 else
   echo "      Keine aktive Firewall-Blockade erkannt."
@@ -114,15 +111,15 @@ chmod +x start-linux.sh 2>/dev/null || true
 
 echo ""
 echo "============================================================"
-echo "  Installation abgeschlossen! Starte HR inter ComLab Server..."
+echo "  Installation abgeschlossen! Starte HR inter ComLab v5..."
 echo "============================================================"
 echo ""
 
-# Browser im Hintergrund öffnen, falls Desktop-Session vorhanden
 if [ -n "$DISPLAY" ] && command -v xdg-open >/dev/null 2>&1; then
-  (sleep 3 && xdg-open "http://localhost:${PORT}" >/dev/null 2>&1) &
+  (sleep 3 && xdg-open "https://localhost:${HTTPS_PORT}" >/dev/null 2>&1) &
 fi
 
 export NODE_ENV=production
-export PORT
+export HTTPS_PORT
+export HTTP_PORT
 exec node server.js

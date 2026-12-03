@@ -6,12 +6,14 @@ if [ ! -d "node_modules" ] || [ ! -d ".next" ]; then
   exec ./install-and-start-linux.sh
 fi
 
-PORT="${PORT:-3000}"
+HTTPS_PORT="${HTTPS_PORT:-3443}"
+HTTP_PORT="${HTTP_PORT:-3000}"
 
 if [ -n "$DISPLAY" ] && command -v xdg-open >/dev/null 2>&1; then
-  (sleep 2 && xdg-open "http://localhost:${PORT}" >/dev/null 2>&1) &
+  (sleep 2 && xdg-open "https://localhost:${HTTPS_PORT}" >/dev/null 2>&1) &
 fi
 
 export NODE_ENV=production
-export PORT
+export HTTPS_PORT
+export HTTP_PORT
 exec node server.js

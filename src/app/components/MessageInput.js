@@ -1,14 +1,27 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { PlusCircle, Smile, SendHorizontal, X, Image as ImageIcon, CornerUpLeft, Loader2 } from "lucide-react";
+import {
+  PlusCircle,
+  Smile,
+  SendHorizontal,
+  X,
+  Image as ImageIcon,
+  CornerUpLeft,
+  Loader2,
+} from "lucide-react";
 import EmojiPicker from "./EmojiPicker";
 
 export default function MessageInput({
+  channelId,
   channelName,
+  currentUser,
+  customEmojis = [],
   replyTo,
   onCancelReply,
   onSendMessage,
+  onCreateCustomEmoji,
+  onDeleteCustomEmoji,
   onTypingChange,
   pendingDroppedFile,
   onClearDroppedFile,
@@ -25,7 +38,6 @@ export default function MessageInput({
   const typingTimerRef = useRef(null);
   const isTypingRef = useRef(false);
 
-  // Receive dropped image from parent
   useEffect(() => {
     if (pendingDroppedFile) {
       handleFileSelect(pendingDroppedFile);
@@ -33,12 +45,10 @@ export default function MessageInput({
     }
   }, [pendingDroppedFile]);
 
-  // Focus input when replying
   useEffect(() => {
     if (replyTo) textareaRef.current?.focus();
   }, [replyTo]);
 
-  // Close emoji picker on outside click
   useEffect(() => {
     function handleOutside() {
       setShowEmoji(false);
@@ -49,7 +59,6 @@ export default function MessageInput({
     }
   }, [showEmoji]);
 
-  // Cleanup object URL
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -116,7 +125,9 @@ export default function MessageInput({
           method: "POST",
           headers: {
             "Content-Type": selectedFile.type,
+            "X-Upload-Kind": "image",
             "X-File-Name": encodeURIComponent(selectedFile.name || "bild.png"),
+            "X-Channel-Id": channelId || "",
           },
           body: selectedFile,
         });
@@ -196,14 +207,19 @@ export default function MessageInput({
 
   return (
     <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-1 shrink-0 relative">
-      {/* Emoji Picker Popover */}
       {showEmoji && (
         <div className="absolute bottom-full right-3 sm:right-4 mb-2 z-30">
-          <EmojiPicker onSelect={insertEmoji} />
+          <EmojiPicker
+            customEmojis={customEmojis}
+            currentUser={currentUser}
+            mode="message"
+            onSelect={insertEmoji}
+            onCreateCustomEmoji={onCreateCustomEmoji}
+            onDeleteCustomEmoji={onDeleteCustomEmoji}
+          />
         </div>
       )}
 
-      {/* Upload Error */}
       {uploadError && (
         <div className="mb-2 px-3 py-2 rounded-lg bg-discord-red/20 border border-discord-red/40 text-red-200 text-xs flex items-center justify-between">
           <span>{uploadError}</span>
@@ -213,7 +229,6 @@ export default function MessageInput({
         </div>
       )}
 
-      {/* Reply Banner */}
       {replyTo && (
         <div className="flex items-center justify-between px-3.5 py-2 bg-discord-darker rounded-t-xl border-b border-discord-divider text-xs text-discord-muted">
           <div className="flex items-center gap-2 min-w-0">
@@ -235,7 +250,6 @@ export default function MessageInput({
         </div>
       )}
 
-      {/* Image Preview Bar */}
       {selectedFile && previewUrl && (
         <div
           className={`px-3.5 py-2.5 bg-discord-darker border-b border-discord-divider flex items-center gap-3 ${
@@ -269,7 +283,6 @@ export default function MessageInput({
         </div>
       )}
 
-      {/* Main Composer Box */}
       <form
         onSubmit={handleSubmit}
         className={`flex items-end gap-2 bg-discord-input px-3 py-2 shadow-sm ${
@@ -317,7 +330,7 @@ export default function MessageInput({
             e.stopPropagation();
             setShowEmoji((prev) => !prev);
           }}
-          title="Emoji einfügen"
+          title="Emoji & eigene Emojis"
           className={`p-1.5 transition shrink-0 mb-0.5 ${
             showEmoji ? "text-discord-yellow" : "text-discord-muted hover:text-white"
           }`}

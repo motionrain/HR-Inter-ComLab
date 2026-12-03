@@ -1,68 +1,60 @@
 ![HR inter ComLab Banner](./brand-assets/github-banner.png)
 
-# HR inter ComLab
+# HR inter ComLab (v5)
 
-**HR inter ComLab** ist eine lokale, leichtgewichtige Echtzeit-Chat-Anwendung im Discord-Stil auf Basis von **Next.js, React, Tailwind CSS und Node.js (Socket.IO)**.
+**HR inter ComLab** ist eine lokale Echtzeit-Chat- und Sprachchat-Anwendung im Discord-Stil auf Basis von **Next.js, React, Tailwind CSS, WebRTC und Node.js (Socket.IO)** — **100 % lokal** für dein internes Netzwerk (LAN / WLAN).
 
 ---
 
 ## Verwendungszweck (Nur lokal!)
 
-> **Wichtiger Hinweis:** Diese Software ist **ausschließlich für den internen, lokalen Einsatz** innerhalb eines vertrauenswürdigen Heim-, Labor- oder Firmennetzwerks (LAN / WLAN) konzipiert.
+> **Wichtiger Hinweis:** Diese Software ist **ausschließlich für den internen, lokalen Einsatz** innerhalb eines vertrauenswürdigen Heim-, Labor- oder Firmennetzwerks (LAN / WLAN) gedacht.
 >
-> * Alle Nachrichten, Channels und hochgeladenen Bilder bleiben zu **100 % lokal** auf dem Host-Gerät (`data/store.json` und `data/uploads/`).
-> * Es findet **keine Cloud-Anbindung** und **kein Datenaustausch mit externen Servern** statt.
-> * **Nicht für den direkten Betrieb im öffentlichen Internet gedacht** (kein externes Account-/Passwortsystem, standardmäßig unverschlüsseltes lokales HTTP für einfachen LAN-Zugriff per QR-Code).
+> * Alle Nachrichten, Profile, Emojis, Zertifikate und hochgeladenen Bilder bleiben zu **100 % lokal** auf dem Host-Gerät (`data/`).
+> * Keine Cloud, kein externer STUN/TURN-Server, kein Datenabfluss ins Internet.
 
 ---
 
-## Features
+## Alle Features in v5
 
-* **Discord-Oberfläche (Dark Theme):** Optimiert für Desktop & Smartphones im selben WLAN.
-* **Eigene Channels:** Channels anlegen, verwalten und löschen inkl. Ungelesen-Zähler.
-* **Echtzeit-Chat:** Live-Nachrichten, Tipp-Anzeige („tippt gerade...“), Antworten/Zitieren, Online-Liste und Suche.
-* **Bilder hochladen:** Per Button, Drag & Drop oder Zwischenablage (`Strg+V`) bis 15 MB inkl. Lightbox-Ansicht.
-* **Emojis & Reaktionen:** Eingebauter, durchsuchbarer Offline-Emoji-Picker und Reaktionen direkt an Nachrichten.
-* **QR-Code & Netzwerk-Link:** Erkennt automatisch die lokale LAN-IP und erzeugt einen Offline-QR-Code zum sofortigen Beitreten per Smartphone.
-* **Eigenes Icon- & Logo-Set:** Komplett eingebunden (Favicon, Apple Touch Icon, PWA-Manifest, SVG- & PNG-Logos, Multi-Size `.ico` und GitHub-Banner).
-
----
-
-## Enthaltene Logos & Icons
-
-| Pfad | Inhalt |
-| :--- | :--- |
-| `public/logo.svg` & `public/favicon.svg` | Skalierbares Hauptlogo / App-Icon |
-| `public/favicon.ico` & `brand-assets/hr-inter-comlab.ico` | Multi-Size Windows/Browser-Icon (`16` bis `256 px`) |
-| `public/icons/icon-*.png` | PNG-Icon-Set (`16`, `32`, `48`, `64`, `128`, `180`, `192`, `256`, `512 px`) |
-| `public/manifest.json` | Web App Manifest (für Smartphone Home-Bildschirm) |
-| `brand-assets/logo-horizontal-dark.*` & `light.*` | Horizontale Wort-Bild-Marke (SVG & PNG, Dark/Light) |
-| `brand-assets/github-banner.png` | GitHub-Header / Social-Preview-Banner (`1280×640`) |
+* **Lokale Voice-Channels (Sprachchat im LAN):** WebRTC Peer-to-Peer mit automatischem lokalem HTTPS (`3443`), grüner Sprechanzeige, Mikrofon-Wechsel, Einzel-Lautstärkereglern und Modus „Nur Zuhören“.
+* **Master-Admin, Admin-Rolle & Discord-Moderation:**
+  * Master-Admin kann die **Admin-Rolle** an vertrauenswürdige Mitglieder vergeben.
+  * Master-Admin & Admins können andere Mitglieder per Klick auf deren Profil oder im Voice-Channel **serverseitig stummschalten**, **in andere Sprach-Channels verschieben**, **aus dem Sprach-Channel trennen** oder **vom Server kicken** (mit Hierarchieschutz).
+* **Benutzer-Profile & Status:**
+  * Eigenes **Profilbild** hochladen (PNG, JPG, GIF, WEBP), **Position bei der Arbeit**, **Tagesspruch** und **Über mich** hinterlegen.
+  * Status-Auswahl: **Online**, **Abwesend**, **Beschäftigt**, **Nicht stören** (unterdrückt Benachrichtigungstöne), **Unsichtbar** sowie **benutzerdefinierter Status** (direkt über die untere Benutzerleiste wechselbar).
+* **Eigene Emojis hochladen:** Direkt im Emoji-Picker eigene PNG-/GIF-/WEBP-Emojis hochladen und per `:name:` im Chat (inkl. Jumbo-Ansicht) sowie als Reaktion verwenden.
+* **Prioritäts-Farben für Channels:** Jeder Text- und Sprach-Channel kann farblich markiert werden (Voreinstellungen wie *Kritisch*, *Wichtig*, *Aktiv*, *Technik* + freie Farbauswahl).
 
 ---
 
-## Installation & Start
+## Installation aus den 3 ZIP-Parts
+
+Alle 3 ZIP-Archive enthalten denselben Zielordner `hr-inter-comlab/`:
+
+1. **`hr-inter-comlab-v5-part1-core.zip`** — Server, Backend, Konfiguration & Windows/Linux-Installer
+2. **`hr-inter-comlab-v5-part2-frontend.zip`** — Next.js / React / Tailwind Benutzeroberfläche (`src/`)
+3. **`hr-inter-comlab-v5-part3-assets.zip`** — Logos, App-Icons, Favicons & GitHub-Banner (`public/` & `brand-assets/`)
 
 ### Windows (10 / 11)
-1. ZIP-Archiv entpacken.
-2. Im Ordner `hr-inter-comlab` die Datei **`install-and-start-windows.bat`** per Doppelklick ausführen:
-   * Prüft auf Node.js und installiert bei Bedarf Node.js LTS.
-   * Installiert alle Pakete (`npm install`) und erstellt den Produktions-Build (`npm run build`).
-   * Richtet auf Wunsch die Windows-Firewall-Regel für Port `3000` (Privates Netzwerk) ein.
-   * Startet den Server und öffnet den Chat im Browser.
-3. Für spätere Starts reicht **`start-windows.bat`**.
+1. Alle 3 ZIP-Dateien in **denselben Zielordner** entpacken *(oder Part 1 entpacken und Part 2 & 3 einfach daneben liegen lassen — das Setup-Skript entpackt sie automatisch mit!)*.
+2. Im Ordner `hr-inter-comlab` die **`install-and-start-windows.bat`** per Doppelklick starten.
+3. Für spätere Starts genügt **`start-windows.bat`**.
 
-### Linux (Ubuntu, Debian, Mint, Fedora, Arch, openSUSE)
+### Linux
 ```bash
+unzip -o hr-inter-comlab-v5-part1-core.zip
+unzip -o hr-inter-comlab-v5-part2-frontend.zip
+unzip -o hr-inter-comlab-v5-part3-assets.zip
 cd hr-inter-comlab
 chmod +x install-and-start-linux.sh start-linux.sh
 ./install-and-start-linux.sh
 ```
-Für spätere Starts reicht `./start-linux.sh`.
+Für spätere Starts reicht **`./start-linux.sh`**.
 
-### Port ändern (optional)
-* **Linux:** `PORT=4000 ./start-linux.sh`
-* **Windows:** `set PORT=4000 && start-windows.bat`
+### Update von v1–v4
+Deinen bestehenden Ordner `data/` einfach in den neuen `hr-inter-comlab`-Ordner kopieren — alle vorhandenen Benutzer, Channels, Nachrichten und Bilder werden beim ersten Start automatisch auf v5 migriert.
 
 ---
 

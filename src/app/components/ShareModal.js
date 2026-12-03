@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Copy, Check, Wifi, Smartphone, RefreshCw } from "lucide-react";
+import { X, Copy, Check, Wifi, Smartphone, RefreshCw, ShieldCheck, Download } from "lucide-react";
 
 async function copyTextFallback(text) {
   if (navigator.clipboard && window.isSecureContext) {
@@ -10,7 +10,6 @@ async function copyTextFallback(text) {
       return true;
     } catch (_) {}
   }
-  // Fallback for HTTP LAN origins
   try {
     const textarea = document.createElement("textarea");
     textarea.value = text;
@@ -76,11 +75,11 @@ export default function ShareModal({ isOpen, onClose }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-discord-darker border border-discord-divider rounded-2xl shadow-2xl overflow-hidden"
+        className="w-full max-w-md bg-discord-darker border border-discord-divider rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-discord-divider bg-discord-darkest/60">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-discord-divider bg-discord-darkest/60 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="relative shrink-0">
               <img
@@ -93,8 +92,8 @@ export default function ShareModal({ isOpen, onClose }) {
               </span>
             </div>
             <div>
-              <h2 className="font-bold text-white text-base">Im Netzwerk teilen</h2>
-              <p className="text-xs text-discord-muted">100 % lokal — nur in deinem WLAN / LAN</p>
+              <h2 className="font-bold text-white text-base">Im Netzwerk teilen (HTTPS)</h2>
+              <p className="text-xs text-discord-muted">100 % lokal — inkl. Voice-Unterstützung</p>
             </div>
           </div>
           <button
@@ -106,7 +105,7 @@ export default function ShareModal({ isOpen, onClose }) {
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 overflow-y-auto">
           {loading && !info && (
             <div className="py-12 flex flex-col items-center justify-center gap-3 text-discord-muted">
               <RefreshCw className="w-6 h-6 animate-spin text-discord-blurple" />
@@ -122,7 +121,6 @@ export default function ShareModal({ isOpen, onClose }) {
 
           {activeIface && (
             <>
-              {/* Interface selector if multiple LAN adapters exist */}
               {info.interfaces.length > 1 && (
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-discord-muted mb-1.5">
@@ -148,12 +146,12 @@ export default function ShareModal({ isOpen, onClose }) {
                   <img
                     src={activeIface.qrDataUrl}
                     alt={`QR Code für ${activeIface.url}`}
-                    className="w-56 h-56 block"
+                    className="w-52 h-52 block"
                   />
                 </div>
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-discord-muted">
+                <div className="mt-2.5 flex items-center gap-1.5 text-xs text-discord-muted">
                   <Smartphone className="w-4 h-4 text-discord-green" />
-                  <span>Handy-Kamera draufhalten &amp; sofort mitchatten</span>
+                  <span>Handy-Kamera draufhalten &amp; sofort verbinden</span>
                 </div>
               </div>
 
@@ -168,7 +166,7 @@ export default function ShareModal({ isOpen, onClose }) {
                     readOnly
                     value={activeIface.url}
                     onFocus={(e) => e.target.select()}
-                    className="flex-1 bg-discord-darkest text-sm font-mono text-white px-3 py-2.5 rounded-lg border border-discord-divider outline-none select-all"
+                    className="flex-1 bg-discord-darkest text-xs sm:text-sm font-mono text-white px-3 py-2.5 rounded-lg border border-discord-divider outline-none select-all"
                   />
                   <button
                     type="button"
@@ -194,13 +192,29 @@ export default function ShareModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              {/* Hint */}
-              <div className="bg-discord-darkest/70 border border-discord-divider/60 rounded-lg p-3 text-xs text-discord-muted leading-relaxed">
-                <strong className="text-discord-text">Host:</strong> {info.hostname} ·{" "}
-                <strong className="text-discord-text">Port:</strong> {info.port}
-                <br />
-                Alle Geräte müssen im selben lokalen Netzwerk (WLAN oder LAN) verbunden sein.
-                Es werden keine Daten ins Internet gesendet.
+              {/* HTTPS & Local CA Cert Info */}
+              <div className="bg-discord-darkest/80 border border-discord-divider/70 rounded-xl p-3.5 space-y-2.5 text-xs text-discord-muted leading-relaxed">
+                <div className="flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-discord-green shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-white">HTTPS für lokale Sprach-Channels:</strong>{" "}
+                    Beim ersten Öffnen auf einem neuen Gerät einmal auf{" "}
+                    <span className="text-discord-text font-medium">„Erweitert → Weiter“</span>{" "}
+                    klicken. Danach ist das Mikrofon im lokalen WLAN freigeschaltet.
+                  </div>
+                </div>
+                <a
+                  href="/api/ca-cert"
+                  download="HR-inter-ComLab-CA.crt"
+                  className="w-full py-2 px-3 rounded-lg bg-discord-darker hover:bg-discord-active border border-discord-divider text-discord-text hover:text-white text-xs font-medium flex items-center justify-center gap-2 transition"
+                >
+                  <Download className="w-3.5 h-3.5 text-discord-blurple" />
+                  <span>Optional: Lokales CA-Zertifikat (.crt) laden</span>
+                </a>
+                <div className="text-[11px] opacity-80">
+                  Host: <strong className="text-discord-text">{info.hostname}</strong> · HTTPS-Port:{" "}
+                  <strong className="text-discord-text">{info.port}</strong>
+                </div>
               </div>
             </>
           )}
