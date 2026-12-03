@@ -40,9 +40,6 @@
 
 ### Linux
 ```bash
-unzip -o hr-inter-comlab-v5-part1-core.zip
-unzip -o hr-inter-comlab-v5-part2-frontend.zip
-unzip -o hr-inter-comlab-v5-part3-assets.zip
 cd hr-inter-comlab
 chmod +x install-and-start-linux.sh start-linux.sh
 ./install-and-start-linux.sh
