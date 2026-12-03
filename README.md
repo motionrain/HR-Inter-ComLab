@@ -1,59 +1,69 @@
+![HR inter ComLab Banner](./brand-assets/github-banner.png)
+
 # HR inter ComLab
 
-**HR inter ComLab** ist eine lokale, selbst gehostete Chat-Anwendung im Stil von Discord, entwickelt mit **Next.js**, **React**, **Tailwind CSS** und **Node.js (Socket.IO)**.
-
-Die Anwendung ermöglicht schnelle Echtzeit-Kommunikation in Teams, Büros, Werkstätten oder im Heimnetzwerk – komplett ohne Cloud-Zwang, externe Server oder Benutzerkonten.
+**HR inter ComLab** ist eine lokale, leichtgewichtige Echtzeit-Chat-Anwendung im Discord-Stil auf Basis von **Next.js, React, Tailwind CSS und Node.js (Socket.IO)**.
 
 ---
 
-## ⚠️ Wichtiger Hinweis zum Verwendungszweck
+## Verwendungszweck (Nur lokal!)
 
-> **Nur für den lokalen Einsatz (LAN / internes Netzwerk) bestimmt!**
+> **Wichtiger Hinweis:** Diese Software ist **ausschließlich für den internen, lokalen Einsatz** innerhalb eines vertrauenswürdigen Heim-, Labor- oder Firmennetzwerks (LAN / WLAN) konzipiert.
 >
-> **HR inter ComLab** ist ausschließlich für den Betrieb in vertrauenswürdigen, internen Netzwerken (z. B. Firmen-LAN, lokales WLAN, Laborumgebung) konzipiert. Die Software verzichtet bewusst auf komplexe Authentifizierungs- und Verschlüsselungsmechanismen für das öffentliche Internet. **Bitte stelle diese Anwendung nicht direkt über das öffentliche Internet (Port-Forwarding o. Ä.) zur Verfügung.**
+> * Alle Nachrichten, Channels und hochgeladenen Bilder bleiben zu **100 % lokal** auf dem Host-Gerät (`data/store.json` und `data/uploads/`).
+> * Es findet **keine Cloud-Anbindung** und **kein Datenaustausch mit externen Servern** statt.
+> * **Nicht für den direkten Betrieb im öffentlichen Internet gedacht** (kein externes Account-/Passwortsystem, standardmäßig unverschlüsseltes lokales HTTP für einfachen LAN-Zugriff per QR-Code).
 
 ---
 
-## ✨ Features
+## Features
 
-* **Discord-ähnliche Oberfläche:** Modernes Dark-Theme, responsives Design für Desktop und Smartphones im WLAN.
-* **Eigene Channels:** Erstelle und verwalte eigene Text-Channels (inkl. Ungelesen-Zähler).
-* **Echtzeit-Chat:** Sofortige Nachrichtenübertragung über Socket.IO, Tipp-Anzeige, Antworten/Zitieren und Online-Benutzerliste.
-* **Bilder-Upload:** Direktes Hochladen von Bildern (PNG, JPG, GIF, WEBP bis 15 MB) per Button, Drag & Drop oder Zwischenablage (`Strg+V`), inklusive Vollbild-Ansicht.
-* **Emojis & Reaktionen:** Integrierter Offline-Emoji-Picker sowie Reaktionen direkt unter Nachrichten.
-* **QR-Code & LAN-Link:** Automatische Erkennung der lokalen IPv4-Adresse mit offline generiertem QR-Code und Kopier-Link zum schnellen Beitreten im Netzwerk.
-* **100 % Lokal:** Alle Nachrichten, Channels und hochgeladenen Bilder werden ausschließlich lokal im Ordner `data/` gespeichert.
+* **Discord-Oberfläche (Dark Theme):** Optimiert für Desktop & Smartphones im selben WLAN.
+* **Eigene Channels:** Channels anlegen, verwalten und löschen inkl. Ungelesen-Zähler.
+* **Echtzeit-Chat:** Live-Nachrichten, Tipp-Anzeige („tippt gerade...“), Antworten/Zitieren, Online-Liste und Suche.
+* **Bilder hochladen:** Per Button, Drag & Drop oder Zwischenablage (`Strg+V`) bis 15 MB inkl. Lightbox-Ansicht.
+* **Emojis & Reaktionen:** Eingebauter, durchsuchbarer Offline-Emoji-Picker und Reaktionen direkt an Nachrichten.
+* **QR-Code & Netzwerk-Link:** Erkennt automatisch die lokale LAN-IP und erzeugt einen Offline-QR-Code zum sofortigen Beitreten per Smartphone.
+* **Eigenes Icon- & Logo-Set:** Komplett eingebunden (Favicon, Apple Touch Icon, PWA-Manifest, SVG- & PNG-Logos, Multi-Size `.ico` und GitHub-Banner).
 
 ---
 
-## 🚀 Installation & Start
+## Enthaltene Logos & Icons
+
+| Pfad | Inhalt |
+| :--- | :--- |
+| `public/logo.svg` & `public/favicon.svg` | Skalierbares Hauptlogo / App-Icon |
+| `public/favicon.ico` & `brand-assets/hr-inter-comlab.ico` | Multi-Size Windows/Browser-Icon (`16` bis `256 px`) |
+| `public/icons/icon-*.png` | PNG-Icon-Set (`16`, `32`, `48`, `64`, `128`, `180`, `192`, `256`, `512 px`) |
+| `public/manifest.json` | Web App Manifest (für Smartphone Home-Bildschirm) |
+| `brand-assets/logo-horizontal-dark.*` & `light.*` | Horizontale Wort-Bild-Marke (SVG & PNG, Dark/Light) |
+| `brand-assets/github-banner.png` | GitHub-Header / Social-Preview-Banner (`1280×640`) |
+
+---
+
+## Installation & Start
 
 ### Windows (10 / 11)
-1. Repository klonen oder ZIP entpacken.
-2. Im Projektordner die Datei **`install-and-start-windows.bat`** ausführen (installiert bei Bedarf Node.js LTS, alle Pakete, erstellt den Build und richtet optional die Windows-Firewall für Port `3000` ein).
-3. Für spätere Starts genügt ein Doppelklick auf **`start-windows.bat`**.
+1. ZIP-Archiv entpacken.
+2. Im Ordner `hr-inter-comlab` die Datei **`install-and-start-windows.bat`** per Doppelklick ausführen:
+   * Prüft auf Node.js und installiert bei Bedarf Node.js LTS.
+   * Installiert alle Pakete (`npm install`) und erstellt den Produktions-Build (`npm run build`).
+   * Richtet auf Wunsch die Windows-Firewall-Regel für Port `3000` (Privates Netzwerk) ein.
+   * Startet den Server und öffnet den Chat im Browser.
+3. Für spätere Starts reicht **`start-windows.bat`**.
 
-### Linux (Ubuntu, Debian, Fedora, Arch, openSUSE)
-1. Repository klonen oder ZIP entpacken.
-2. Im Terminal ausführen:
-   ```bash
-   chmod +x install-and-start-linux.sh start-linux.sh
-   ./install-and-start-linux.sh
-   ```
-3. Für spätere Starts genügt **`./start-linux.sh`**.
+### Linux (Ubuntu, Debian, Mint, Fedora, Arch, openSUSE)
+```bash
+cd hr-inter-comlab
+chmod +x install-and-start-linux.sh start-linux.sh
+./install-and-start-linux.sh
+```
+Für spätere Starts reicht `./start-linux.sh`.
 
-Nach dem Start ist der Chat lokal unter `http://localhost:3000` sowie über die angezeigte LAN-IP (bzw. den QR-Code) für alle Geräte im selben Netzwerk erreichbar.
-
----
-
-## 🛠️ Technologie-Stack
-
-* **Frontend:** Next.js (App Router), React, Tailwind CSS
-* **Backend:** Node.js, Socket.IO
-* **Datenspeicherung:** Lokales Dateisystem (`data/store.json` & `data/uploads/`)
+### Port ändern (optional)
+* **Linux:** `PORT=4000 ./start-linux.sh`
+* **Windows:** `set PORT=4000 && start-windows.bat`
 
 ---
-
-## 📄 Lizenz & Copyright
 
 © 2026 Hans Richter
