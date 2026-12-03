@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 220" width="920" height="220" role="img" aria-label="HR inter ComLab">
+  <defs>
+    <linearGradient id="hBgGradL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4338CA"/>
+      <stop offset="52%" stop-color="#5865F2"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="accentTextL" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Icon Mark -->
+  <g transform="translate(20, 20) scale(0.3515625)">
+    <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#hBgGradL)"/>
+    <rect x="20" y="20" width="472" height="472" rx="112" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="6"/>
+    <path d="M 148 104 H 364 A 66 66 0 0 1 430 170 V 302 A 66 66 0 0 1 364 368 H 210 L 98 430 L 128 360 A 66 66 0 0 1 82 302 V 170 A 66 66 0 0 1 148 104 Z" fill="#FFFFFF"/>
+    <text x="256" y="286" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="900" font-size="152" letter-spacing="-4" fill="#272B66">HR</text>
+    <rect x="210" y="320" width="92" height="12" rx="6" fill="#0EA5E9"/>
+    <circle cx="408" cy="112" r="48" fill="#4B5BE4"/>
+    <circle cx="408" cy="112" r="35" fill="#23A559"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="234" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="68" fill="#1E1F22">HR <tspan fill="url(#accentTextL)">inter</tspan> ComLab</text>
+  <text x="236" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="600" font-size="22" letter-spacing="4" fill="#64748B">LOKALER NETZWERK-CHAT  •  LAN ONLY</text>
+</svg>
