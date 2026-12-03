@@ -1,5 +1,3 @@
-# HR-Inter-ComLab
-
 # HR inter ComLab
 
 **HR inter ComLab** ist eine lokale, selbst gehostete Chat-Anwendung im Stil von Discord, entwickelt mit **Next.js**, **React**, **Tailwind CSS** und **Node.js (Socket.IO)**.
