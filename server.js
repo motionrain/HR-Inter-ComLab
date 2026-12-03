@@ -3,7 +3,6 @@ const https = require("https");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { parse } = require("url");
 const next = require("next");
 const { Server } = require("socket.io");
 
@@ -267,7 +266,7 @@ app.prepare().then(async () => {
     { key: tlsOptions.key, cert: tlsOptions.cert },
     async (req, res) => {
       try {
-        const parsedUrl = parse(req.url, true);
+        const parsedUrl = new URL(req.url || "/", "https://localhost");
         const pathname = parsedUrl.pathname || "/";
 
         if (req.method === "GET" && pathname === "/api/health") {
@@ -344,7 +343,7 @@ app.prepare().then(async () => {
           return handleServeUpload(req, res, pathname);
         }
 
-        await handle(req, res, parsedUrl);
+        await handle(req, res);
       } catch (err) {
         console.error("[HTTPS] Fehler:", err);
         if (!res.headersSent) {
@@ -997,7 +996,7 @@ app.prepare().then(async () => {
   });
 
   const httpRedirectServer = http.createServer((req, res) => {
-    const parsedUrl = parse(req.url || "/", true);
+    const parsedUrl = new URL(req.url || "/", "http://localhost");
     if (req.method === "GET" && parsedUrl.pathname === "/api/ca-cert") {
       return serveCaCert(res);
     }
