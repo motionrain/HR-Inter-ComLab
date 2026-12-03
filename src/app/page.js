@@ -331,10 +331,10 @@ export default function HomePage() {
   );
 
   const handleSendMessage = useCallback(
-    ({ text, image, replyTo }) => {
+    ({ text, image, attachments, replyTo }) => {
       socketRef.current?.emit(
         "message:send",
-        { channelId: activeChannelId, text, image, replyTo },
+        { channelId: activeChannelId, text, image, attachments, replyTo },
         (res) => {
           if (res?.error) showToast(res.error);
         }

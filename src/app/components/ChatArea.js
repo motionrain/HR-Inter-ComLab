@@ -16,10 +16,19 @@ import {
   Crown,
   Shield,
   SlidersHorizontal,
+  Film,
+  Music,
+  FileText,
+  FileArchive,
+  FileCode2,
+  File,
+  ExternalLink,
 } from "lucide-react";
 import EmojiPicker from "./EmojiPicker";
 import MessageInput from "./MessageInput";
 import Avatar from "./Avatar";
+import CodeBlock from "./CodeBlock";
+import LinkPreviewCard from "./LinkPreviewCard";
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "🔥"];
 
@@ -52,10 +61,71 @@ function formatDayLabel(iso) {
   }
 }
 
-function renderMessageText(text, emojiByCode) {
+function formatFileSize(bytes) {
+  const b = Number(bytes) || 0;
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function getDownloadUrl(att) {
+  const sep = att.url.includes("?") ? "&" : "?";
+  return `${att.url}${sep}download=1&name=${encodeURIComponent(att.originalName || att.filename || "datei")}`;
+}
+
+function parseMessageBlocks(text) {
+  if (!text) return [];
+  const blocks = [];
+  const fenceRx = /```([a-zA-Z0-9_+-]*)[ \t]*\n?([\s\S]*?)```/g;
+  let lastIndex = 0;
+  let match;
+
+  while ((match = fenceRx.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      blocks.push({ type: "text", content: text.slice(lastIndex, match.index) });
+    }
+    blocks.push({
+      type: "code",
+      language: (match[1] || "").trim(),
+      content: match[2].replace(/\n$/, ""),
+    });
+    lastIndex = fenceRx.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    blocks.push({ type: "text", content: text.slice(lastIndex) });
+  }
+  return blocks;
+}
+
+function extractUrlsOutsideCode(text) {
+  if (!text) return [];
+  const blocks = parseMessageBlocks(text);
+  const urls = [];
+  const seen = new Set();
+  const urlRx = /https?:\/\/[^\s<>"'`]+/g;
+
+  for (const b of blocks) {
+    if (b.type !== "text") continue;
+    // Strip inline code `...` before scanning for links
+    const withoutInline = b.content.replace(/`[^`\n]+`/g, "");
+    let m;
+    while ((m = urlRx.exec(withoutInline)) !== null) {
+      const cleaned = m[0].replace(/[.,;:!?)\]]+$/, "");
+      if (!seen.has(cleaned)) {
+        seen.add(cleaned);
+        urls.push(cleaned);
+        if (urls.length >= 3) return urls;
+      }
+    }
+  }
+  return urls;
+}
+
+function renderInlineText(text, emojiByCode) {
   if (!text) return null;
 
-  // Check if message consists ONLY of custom emoji shortcodes (Discord Jumbo Emoji mode!)
   const stripped = text.trim();
   const onlyCustomTokens = stripped.split(/\s+/).filter(Boolean);
   const isJumboCustom =
@@ -86,21 +156,36 @@ function renderMessageText(text, emojiByCode) {
     );
   }
 
-  // Inline URL + :shortcode: tokenizer
-  const tokenRegex = /(https?:\/\/[^\s]+|:[a-zA-Z0-9_]{2,24}:)/g;
+  // Inline code (`...`), URLs, or custom emoji (:code:)
+  const tokenRegex = /(`[^`\n]+`|https?:\/\/[^\s<>"'`]+|:[a-zA-Z0-9_]{2,24}:)/g;
   const parts = text.split(tokenRegex);
   return parts.map((part, idx) => {
-    if (/^https?:\/\//.test(part)) {
+    if (!part) return null;
+    if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
       return (
-        <a
+        <code
           key={idx}
-          href={part}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sky-400 hover:underline break-all"
+          className="px-1.5 py-0.5 rounded bg-discord-darkest border border-discord-divider/70 font-mono text-[13px] text-amber-200"
         >
-          {part}
-        </a>
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (/^https?:\/\//.test(part)) {
+      const cleaned = part.replace(/[.,;:!?)\]]+$/, "");
+      const trailing = part.slice(cleaned.length);
+      return (
+        <span key={idx}>
+          <a
+            href={cleaned}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sky-400 hover:underline break-all"
+          >
+            {cleaned}
+          </a>
+          {trailing}
+        </span>
       );
     }
     if (/^:[a-zA-Z0-9_]{2,24}:$/.test(part)) {
@@ -120,6 +205,165 @@ function renderMessageText(text, emojiByCode) {
     }
     return <span key={idx}>{part}</span>;
   });
+}
+
+function renderRichMessage(text, emojiByCode) {
+  const blocks = parseMessageBlocks(text);
+  return blocks.map((block, idx) => {
+    if (block.type === "code") {
+      return <CodeBlock key={idx} code={block.content} language={block.language} />;
+    }
+    const content = block.content.replace(/^\n+|\n+$/g, "");
+    if (!content) return null;
+    return (
+      <p
+        key={idx}
+        className="text-sm sm:text-[15px] text-discord-text whitespace-pre-wrap break-words leading-relaxed"
+      >
+        {renderInlineText(content, emojiByCode)}
+      </p>
+    );
+  });
+}
+
+function AttachmentIcon({ category }) {
+  switch (category) {
+    case "pdf":
+      return <FileText className="w-6 h-6 text-red-400 shrink-0" />;
+    case "archive":
+      return <FileArchive className="w-6 h-6 text-amber-400 shrink-0" />;
+    case "code":
+      return <FileCode2 className="w-6 h-6 text-indigo-400 shrink-0" />;
+    default:
+      return <File className="w-6 h-6 text-sky-400 shrink-0" />;
+  }
+}
+
+function AttachmentItem({ att, onOpenLightbox }) {
+  const cat = att.category || (att.mimeType?.startsWith("image/") ? "image" : "file");
+  const dlUrl = getDownloadUrl(att);
+
+  // 1. Image Attachment
+  if (cat === "image") {
+    return (
+      <div className="mt-2">
+        <img
+          src={att.url}
+          alt={att.originalName || "Hochgeladenes Bild"}
+          onClick={() => onOpenLightbox(att)}
+          className="max-w-full sm:max-w-md max-h-80 rounded-xl border border-discord-divider/60 cursor-zoom-in hover:brightness-105 transition shadow-md object-contain bg-discord-darkest/50"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+
+  // 2. Video Attachment — Direct Inline Player with Range Streaming!
+  if (cat === "video") {
+    return (
+      <div className="mt-2 max-w-xl rounded-xl overflow-hidden bg-discord-darkest border border-discord-divider shadow-md">
+        <video
+          src={att.url}
+          controls
+          preload="metadata"
+          playsInline
+          className="w-full max-h-96 bg-black block"
+        />
+        <div className="px-3 py-2 bg-discord-darker/90 border-t border-discord-divider/70 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Film className="w-4 h-4 text-sky-400 shrink-0" />
+            <span className="text-white font-medium truncate">{att.originalName}</span>
+            {att.size > 0 && (
+              <span className="text-discord-muted shrink-0">· {formatFileSize(att.size)}</span>
+            )}
+          </div>
+          <a
+            href={dlUrl}
+            download={att.originalName}
+            className="px-2.5 py-1 rounded-md bg-discord-active hover:bg-discord-blurple text-white font-medium flex items-center gap-1 transition shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Speichern</span>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  // 3. Audio Attachment — Direct Inline Player!
+  if (cat === "audio") {
+    return (
+      <div className="mt-2 max-w-md rounded-xl p-3 bg-discord-darker border border-discord-divider shadow-sm space-y-2">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Music className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="text-white font-medium truncate">{att.originalName}</span>
+            {att.size > 0 && (
+              <span className="text-discord-muted shrink-0">({formatFileSize(att.size)})</span>
+            )}
+          </div>
+          <a
+            href={dlUrl}
+            download={att.originalName}
+            title="Audiodatei herunterladen"
+            className="p-1.5 rounded-md bg-discord-darkest hover:bg-discord-blurple text-discord-text hover:text-white transition shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+          </a>
+        </div>
+        <audio src={att.url} controls preload="metadata" className="w-full h-9" />
+      </div>
+    );
+  }
+
+  // 4. Generic / PDF / Archive / Code File Card
+  return (
+    <div className="mt-2 max-w-md rounded-xl px-3.5 py-3 bg-discord-darker border border-discord-divider hover:border-discord-blurple/60 transition flex items-center justify-between gap-3 shadow-sm">
+      <div className="flex items-center gap-3 min-w-0">
+        <div className="w-10 h-10 rounded-lg bg-discord-darkest flex items-center justify-center shrink-0">
+          <AttachmentIcon category={cat} />
+        </div>
+        <div className="min-w-0">
+          <a
+            href={dlUrl}
+            download={att.originalName}
+            className="block text-sm font-semibold text-sky-400 hover:underline truncate"
+            title={att.originalName}
+          >
+            {att.originalName}
+          </a>
+          <div className="text-[11px] text-discord-muted">
+            {formatFileSize(att.size)}
+            {att.mimeType && att.mimeType !== "application/octet-stream"
+              ? ` · ${att.mimeType.split(";")[0]}`
+              : ""}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        {cat === "pdf" && (
+          <a
+            href={att.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="PDF im Browser öffnen"
+            className="p-2 rounded-lg bg-discord-darkest hover:bg-discord-active text-discord-text hover:text-white transition"
+          >
+            <ExternalLink className="w-4 h-4" />
+          </a>
+        )}
+        <a
+          href={dlUrl}
+          download={att.originalName}
+          title="Datei herunterladen"
+          className="p-2 rounded-lg bg-discord-blurple hover:bg-discord-blurpleHover text-white transition"
+        >
+          <Download className="w-4 h-4" />
+        </a>
+      </div>
+    </div>
+  );
 }
 
 export default function ChatArea({
@@ -146,7 +390,7 @@ export default function ChatArea({
   const [reactionPickerMsgId, setReactionPickerMsgId] = useState(null);
   const [lightboxImage, setLightboxImage] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [droppedFile, setDroppedFile] = useState(null);
+  const [droppedFiles, setDroppedFiles] = useState([]);
 
   const bottomRef = useRef(null);
   const scrollContainerRef = useRef(null);
@@ -169,11 +413,17 @@ export default function ChatArea({
   }, [customEmojis]);
 
   const filteredMessages = searchQuery.trim()
-    ? messages.filter(
-        (m) =>
-          (m.text || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (m.username || "").toLowerCase().includes(searchQuery.toLowerCase())
-      )
+    ? messages.filter((m) => {
+        const q = searchQuery.toLowerCase();
+        const attMatch = (m.attachments || []).some((a) =>
+          (a.originalName || "").toLowerCase().includes(q)
+        );
+        return (
+          (m.text || "").toLowerCase().includes(q) ||
+          (m.username || "").toLowerCase().includes(q) ||
+          attMatch
+        );
+      })
     : messages;
 
   useEffect(() => {
@@ -222,9 +472,9 @@ export default function ChatArea({
   function handleDrop(e) {
     e.preventDefault();
     setIsDragging(false);
-    const file = e.dataTransfer?.files?.[0];
-    if (file && file.type.startsWith("image/")) {
-      setDroppedFile(file);
+    const files = Array.from(e.dataTransfer?.files || []);
+    if (files.length > 0) {
+      setDroppedFiles(files);
     }
   }
 
@@ -243,15 +493,16 @@ export default function ChatArea({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
+      {/* Drag & Drop Overlay for ALL file types */}
       {isDragging && (
         <div className="absolute inset-0 z-40 bg-discord-blurple/25 backdrop-blur-sm border-4 border-dashed border-discord-blurple m-3 rounded-2xl flex flex-col items-center justify-center pointer-events-none">
           <div className="bg-discord-darkest px-6 py-4 rounded-2xl shadow-2xl flex flex-col items-center gap-2">
             <Upload className="w-10 h-10 text-discord-blurple" />
             <div className="text-white font-bold text-lg">
-              Bild in #{channel.name} hochladen
+              Dateien in #{channel.name} hochladen
             </div>
             <div className="text-xs text-discord-muted">
-              Einfach loslassen (PNG, JPG, GIF, WEBP)
+              Alle Dateiformate erlaubt — Videos, Bilder, ZIPs, PDFs, Dokumente (ohne Größenlimit)
             </div>
           </div>
         </div>
@@ -341,7 +592,7 @@ export default function ChatArea({
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              title="Nachrichten durchsuchen"
+              title="Nachrichten & Dateien durchsuchen"
               className="p-2 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover transition"
             >
               <Search className="w-4 h-4" />
@@ -426,6 +677,16 @@ export default function ChatArea({
           const reactionEntries = Object.entries(msg.reactions || {}).filter(
             ([, users]) => Array.isArray(users) && users.length > 0
           );
+
+          // Normalize attachments (supports v5.1 attachments[] and legacy msg.image)
+          const attachments =
+            Array.isArray(msg.attachments) && msg.attachments.length > 0
+              ? msg.attachments
+              : msg.image && msg.image.url
+              ? [{ ...msg.image, category: "image" }]
+              : [];
+
+          const linkUrls = extractUrlsOutsideCode(msg.text);
 
           return (
             <div key={msg.id}>
@@ -587,24 +848,32 @@ export default function ChatArea({
                     </div>
                   )}
 
-                  {msg.text && (
-                    <p className="text-sm sm:text-[15px] text-discord-text whitespace-pre-wrap break-words leading-relaxed">
-                      {renderMessageText(msg.text, emojiByCode)}
-                    </p>
-                  )}
+                  {/* Rich Text + Fenced Code Blocks + Inline Code + Custom Emojis */}
+                  {msg.text && <div>{renderRichMessage(msg.text, emojiByCode)}</div>}
 
-                  {msg.image && msg.image.url && (
-                    <div className="mt-2">
-                      <img
-                        src={msg.image.url}
-                        alt={msg.image.originalName || "Hochgeladenes Bild"}
-                        onClick={() => setLightboxImage(msg.image)}
-                        className="max-w-full sm:max-w-md max-h-80 rounded-xl border border-discord-divider/60 cursor-zoom-in hover:brightness-105 transition shadow-md object-contain bg-discord-darkest/50"
-                        loading="lazy"
-                      />
+                  {/* Link Previews & Inline Video Embeds */}
+                  {linkUrls.length > 0 && (
+                    <div className="space-y-1">
+                      {linkUrls.map((u) => (
+                        <LinkPreviewCard key={u} url={u} />
+                      ))}
                     </div>
                   )}
 
+                  {/* Uploaded Attachments (Images, Inline Videos, Audio, PDFs, Any Files) */}
+                  {attachments.length > 0 && (
+                    <div className="space-y-1.5">
+                      {attachments.map((att, idx) => (
+                        <AttachmentItem
+                          key={att.filename || idx}
+                          att={att}
+                          onOpenLightbox={setLightboxImage}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Reactions */}
                   {reactionEntries.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                       {reactionEntries.map(([emojiKey, users]) => {
@@ -682,8 +951,8 @@ export default function ChatArea({
         onCreateCustomEmoji={onCreateCustomEmoji}
         onDeleteCustomEmoji={onDeleteCustomEmoji}
         onTypingChange={onTypingChange}
-        pendingDroppedFile={droppedFile}
-        onClearDroppedFile={() => setDroppedFile(null)}
+        pendingDroppedFiles={droppedFiles}
+        onClearDroppedFiles={() => setDroppedFiles([])}
       />
 
       {/* Image Lightbox */}
@@ -706,7 +975,7 @@ export default function ChatArea({
                 {lightboxImage.originalName || "Bild"}
               </span>
               <a
-                href={lightboxImage.url}
+                href={getDownloadUrl(lightboxImage)}
                 download={lightboxImage.originalName || "bild.png"}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-discord-blurple hover:bg-discord-blurpleHover text-white font-medium transition"
               >

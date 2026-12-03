@@ -16,18 +16,51 @@ const HTTPS_PORT = parseInt(process.env.HTTPS_PORT || process.env.PORT || "3443"
 const HTTP_PORT = parseInt(process.env.HTTP_PORT || "3000", 10);
 const COOKIE_NAME = "hr_comlab_sid";
 
-const UPLOAD_LIMITS = {
-  image: 15 * 1024 * 1024, // 15 MB
-  avatar: 5 * 1024 * 1024, // 5 MB
-  emoji: 2 * 1024 * 1024,  // 2 MB
+// Unlimited size for local chat files ("file" / "image"); sensible caps for avatars & emojis
+const SMALL_UPLOAD_LIMITS = {
+  avatar: 10 * 1024 * 1024, // 10 MB
+  emoji: 5 * 1024 * 1024,   // 5 MB
 };
 
-const ALLOWED_MIME = {
+const IMAGE_MIMES = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/jpg": "jpg",
   "image/gif": "gif",
   "image/webp": "webp",
+  "image/bmp": "bmp",
+  "image/avif": "avif",
+};
+
+const MIME_TO_EXT = {
+  ...IMAGE_MIMES,
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+  "video/x-matroska": "mkv",
+  "video/ogg": "ogv",
+  "video/x-msvideo": "avi",
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/ogg": "ogg",
+  "audio/flac": "flac",
+  "audio/webm": "weba",
+  "application/pdf": "pdf",
+  "application/zip": "zip",
+  "application/x-zip-compressed": "zip",
+  "application/x-7z-compressed": "7z",
+  "application/x-rar-compressed": "rar",
+  "application/gzip": "gz",
+  "application/json": "json",
+  "text/plain": "txt",
+  "text/markdown": "md",
+  "text/csv": "csv",
+  "text/html": "html",
+  "text/css": "css",
+  "text/javascript": "js",
+  "application/javascript": "js",
 };
 
 const EXT_TO_MIME = {
@@ -36,7 +69,68 @@ const EXT_TO_MIME = {
   ".jpeg": "image/jpeg",
   ".gif": "image/gif",
   ".webp": "image/webp",
+  ".bmp": "image/bmp",
+  ".avif": "image/avif",
+  ".svg": "image/svg+xml",
+  ".mp4": "video/mp4",
+  ".m4v": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".mkv": "video/x-matroska",
+  ".ogv": "video/ogg",
+  ".avi": "video/x-msvideo",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
+  ".flac": "audio/flac",
+  ".aac": "audio/aac",
+  ".pdf": "application/pdf",
+  ".zip": "application/zip",
+  ".7z": "application/x-7z-compressed",
+  ".rar": "application/x-rar-compressed",
+  ".tar": "application/x-tar",
+  ".gz": "application/gzip",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".csv": "text/csv; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".ts": "text/plain; charset=utf-8",
+  ".py": "text/plain; charset=utf-8",
+  ".sh": "text/plain; charset=utf-8",
+  ".bat": "text/plain; charset=utf-8",
+  ".ps1": "text/plain; charset=utf-8",
+  ".doc": "application/msword",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xls": "application/vnd.ms-excel",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".ppt": "application/vnd.ms-powerpoint",
+  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 };
+
+const VIDEO_EXTS = new Set(["mp4", "m4v", "webm", "mov", "ogv", "mkv"]);
+const AUDIO_EXTS = new Set(["mp3", "wav", "ogg", "m4a", "flac", "aac", "weba"]);
+const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif"]);
+const ARCHIVE_EXTS = new Set(["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "iso"]);
+const CODE_EXTS = new Set([
+  "js", "jsx", "ts", "tsx", "py", "java", "c", "cpp", "h", "hpp", "cs", "go", "rs",
+  "php", "rb", "sh", "bash", "bat", "ps1", "sql", "json", "yaml", "yml", "xml",
+  "html", "css", "scss", "md", "ini", "conf", "env", "toml",
+]);
+
+function classifyFileCategory(ext, mimeType) {
+  const e = String(ext || "").toLowerCase();
+  const m = String(mimeType || "").toLowerCase();
+  if (IMAGE_EXTS.has(e) || m.startsWith("image/")) return "image";
+  if (VIDEO_EXTS.has(e) || m.startsWith("video/")) return "video";
+  if (AUDIO_EXTS.has(e) || m.startsWith("audio/")) return "audio";
+  if (e === "pdf" || m === "application/pdf") return "pdf";
+  if (ARCHIVE_EXTS.has(e)) return "archive";
+  if (CODE_EXTS.has(e)) return "code";
+  return "file";
+}
 
 store.loadStore();
 const tlsOptions = ensureHttpsCertificates();
@@ -85,6 +179,7 @@ function clearSessionCookie(res) {
 }
 
 function sendJson(res, statusCode, payload) {
+  if (res.headersSent) return;
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
@@ -127,6 +222,7 @@ function serveCaCert(res) {
   res.end(tlsOptions.caCertPem);
 }
 
+// --- Streaming File Upload (No size limit for LAN chat files, zero RAM buffering!) ---
 function handleUpload(req, res) {
   const token = getSessionTokenFromReq(req);
   const user = store.getUserBySessionToken(token);
@@ -134,11 +230,15 @@ function handleUpload(req, res) {
     return sendJson(res, 401, { error: "Nicht angemeldet." });
   }
 
-  const rawKind = String(req.headers["x-upload-kind"] || "image").toLowerCase();
-  const kind = UPLOAD_LIMITS[rawKind] ? rawKind : "image";
-  const maxBytes = UPLOAD_LIMITS[kind];
+  // Disable timeouts so multi-GB LAN transfers never abort mid-stream
+  if (typeof req.setTimeout === "function") req.setTimeout(0);
+  if (typeof res.setTimeout === "function") res.setTimeout(0);
 
-  if (kind === "image") {
+  const rawKind = String(req.headers["x-upload-kind"] || "file").toLowerCase();
+  const isAvatarOrEmoji = rawKind === "avatar" || rawKind === "emoji";
+  const maxBytes = isAvatarOrEmoji ? SMALL_UPLOAD_LIMITS[rawKind] : Infinity;
+
+  if (!isAvatarOrEmoji) {
     const channelId = String(req.headers["x-channel-id"] || "");
     if (channelId) {
       const ch = store.getChannelById(channelId);
@@ -148,78 +248,117 @@ function handleUpload(req, res) {
     }
   }
 
-  const contentType = String(req.headers["content-type"] || "")
+  const contentType = String(req.headers["content-type"] || "application/octet-stream")
     .split(";")[0]
     .trim()
     .toLowerCase();
-  const ext = ALLOWED_MIME[contentType];
 
-  if (!ext) {
+  if (isAvatarOrEmoji && !IMAGE_MIMES[contentType]) {
     return sendJson(res, 400, {
-      error: "Nur Bilder (PNG, JPG, GIF, WEBP) werden unterstützt.",
+      error: "Für Profilbilder & Emojis werden nur Bilder (PNG, JPG, GIF, WEBP) unterstützt.",
     });
   }
 
-  let rawOrigName = `bild.${ext}`;
+  let rawOrigName = "datei";
   if (req.headers["x-file-name"]) {
     try {
       rawOrigName = decodeURIComponent(String(req.headers["x-file-name"]));
     } catch (_) {}
   }
+  rawOrigName = path.basename(rawOrigName).slice(0, 180) || "datei";
 
-  const chunks = [];
+  // Extract clean extension from original filename or MIME type
+  const origExtRaw = path.extname(rawOrigName).replace(/^\./, "").toLowerCase();
+  const safeOrigExt = /^[a-z0-9]{1,12}$/.test(origExtRaw) ? origExtRaw : "";
+  const ext = isAvatarOrEmoji
+    ? IMAGE_MIMES[contentType]
+    : safeOrigExt || MIME_TO_EXT[contentType] || "bin";
+
+  const prefix = rawKind === "avatar" ? "avatar-" : rawKind === "emoji" ? "emoji-" : "file-";
+  const filename = `${prefix}${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
+  const targetPath = path.join(store.UPLOADS_DIR, filename);
+
+  const writeStream = fs.createWriteStream(targetPath);
   let totalBytes = 0;
   let aborted = false;
+  let completed = false;
+
+  function cleanupPartial() {
+    try {
+      writeStream.destroy();
+    } catch (_) {}
+    if (fs.existsSync(targetPath)) {
+      try {
+        fs.unlinkSync(targetPath);
+      } catch (_) {}
+    }
+  }
 
   req.on("data", (chunk) => {
     if (aborted) return;
     totalBytes += chunk.length;
     if (totalBytes > maxBytes) {
       aborted = true;
+      cleanupPartial();
       const mb = Math.round(maxBytes / (1024 * 1024));
-      sendJson(res, 413, {
-        error: `Datei ist zu groß (maximal ${mb} MB erlaubt).`,
-      });
+      sendJson(res, 413, { error: `Datei ist zu groß (maximal ${mb} MB erlaubt).` });
       req.destroy();
-      return;
     }
-    chunks.push(chunk);
   });
 
-  req.on("end", () => {
-    if (aborted) return;
-    try {
-      const buffer = Buffer.concat(chunks);
-      if (buffer.length === 0) {
-        return sendJson(res, 400, { error: "Leere Datei erhalten." });
-      }
-      const prefix = kind === "avatar" ? "avatar-" : kind === "emoji" ? "emoji-" : "";
-      const filename = `${prefix}${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
-      const targetPath = path.join(store.UPLOADS_DIR, filename);
-      fs.writeFileSync(targetPath, buffer);
-
-      return sendJson(res, 200, {
-        url: `/api/uploads/${filename}`,
-        filename,
-        originalName: rawOrigName.slice(0, 120),
-        size: buffer.length,
-        mimeType: contentType,
-        kind,
-      });
-    } catch (err) {
-      console.error("[Upload] Fehler:", err);
-      return sendJson(res, 500, { error: "Upload konnte nicht gespeichert werden." });
+  req.on("aborted", () => {
+    if (!completed) {
+      aborted = true;
+      cleanupPartial();
     }
   });
 
   req.on("error", () => {
-    if (!aborted) {
+    if (!completed && !aborted) {
+      aborted = true;
+      cleanupPartial();
       sendJson(res, 500, { error: "Fehler beim Empfangen der Datei." });
     }
   });
+
+  writeStream.on("error", (err) => {
+    if (!aborted) {
+      aborted = true;
+      console.error("[Upload] Schreibfehler:", err);
+      cleanupPartial();
+      sendJson(res, 500, { error: "Datei konnte lokal nicht gespeichert werden." });
+    }
+  });
+
+  writeStream.on("finish", () => {
+    if (aborted) return;
+    completed = true;
+    if (totalBytes === 0) {
+      cleanupPartial();
+      return sendJson(res, 400, { error: "Leere Datei erhalten." });
+    }
+    const resolvedMime =
+      contentType && contentType !== "application/octet-stream"
+        ? contentType
+        : EXT_TO_MIME[`.${ext}`] || "application/octet-stream";
+    const category = classifyFileCategory(ext, resolvedMime);
+
+    return sendJson(res, 200, {
+      url: `/api/uploads/${filename}`,
+      filename,
+      originalName: rawOrigName,
+      size: totalBytes,
+      mimeType: resolvedMime,
+      category,
+      kind: rawKind,
+    });
+  });
+
+  req.pipe(writeStream);
 }
 
-function handleServeUpload(req, res, pathname) {
+// --- Serve Uploaded Files with HTTP Range Streaming (206) for Video/Audio & Download Support ---
+function handleServeUpload(req, res, pathname, searchParams) {
   const token = getSessionTokenFromReq(req);
   const user = store.getUserBySessionToken(token);
   if (!user) {
@@ -251,14 +390,288 @@ function handleServeUpload(req, res, pathname) {
     return;
   }
 
+  const stat = fs.statSync(fullPath);
+  const fileSize = stat.size;
   const ext = path.extname(safeName).toLowerCase();
   const mime = EXT_TO_MIME[ext] || "application/octet-stream";
 
-  res.writeHead(200, {
+  const forceDownload = searchParams.get("download") === "1";
+  const downloadNameRaw = searchParams.get("name") || safeName;
+  const cleanDownloadName = path.basename(downloadNameRaw).replace(/["\r\n]/g, "_");
+
+  const baseHeaders = {
     "Content-Type": mime,
+    "Accept-Ranges": "bytes",
     "Cache-Control": "private, max-age=86400",
+    "X-Content-Type-Options": "nosniff",
+  };
+
+  if (forceDownload) {
+    const asciiFallback = cleanDownloadName.replace(/[^\x20-\x7E]/g, "_");
+    baseHeaders["Content-Disposition"] = `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(cleanDownloadName)}`;
+  }
+
+  const rangeHeader = req.headers.range;
+  if (rangeHeader && !forceDownload) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
+    if (match) {
+      let start = match[1] ? parseInt(match[1], 10) : 0;
+      let end = match[2] ? parseInt(match[2], 10) : fileSize - 1;
+      if (!match[1] && match[2]) {
+        // Suffix range: bytes=-500
+        start = Math.max(0, fileSize - parseInt(match[2], 10));
+        end = fileSize - 1;
+      }
+      if (isNaN(start) || isNaN(end) || start > end || start >= fileSize) {
+        res.writeHead(416, { "Content-Range": `bytes */${fileSize}` });
+        res.end();
+        return;
+      }
+      end = Math.min(end, fileSize - 1);
+      const chunkSize = end - start + 1;
+
+      res.writeHead(206, {
+        ...baseHeaders,
+        "Content-Range": `bytes ${start}-${end}/${fileSize}`,
+        "Content-Length": chunkSize,
+      });
+      const stream = fs.createReadStream(fullPath, { start, end });
+      stream.on("error", () => res.end());
+      stream.pipe(res);
+      return;
+    }
+  }
+
+  res.writeHead(200, {
+    ...baseHeaders,
+    "Content-Length": fileSize,
   });
-  fs.createReadStream(fullPath).pipe(res);
+  const stream = fs.createReadStream(fullPath);
+  stream.on("error", () => res.end());
+  stream.pipe(res);
+}
+
+// --- Link Preview Metadata Fetcher (OpenGraph / Title / YouTube / Vimeo / Direct Media) ---
+const linkPreviewCache = new Map(); // url -> { data, ts }
+const LINK_CACHE_TTL_MS = 30 * 60 * 1000;
+
+function decodeHtmlEntities(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;|&#x27;/gi, "'")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&auml;/g, "ä")
+    .replace(/&ouml;/g, "ö")
+    .replace(/&uuml;/g, "ü")
+    .replace(/&Auml;/g, "Ä")
+    .replace(/&Ouml;/g, "Ö")
+    .replace(/&Uuml;/g, "Ü")
+    .replace(/&szlig;/g, "ß")
+    .replace(/&#(\d+);/g, (_, num) => {
+      try {
+        return String.fromCodePoint(parseInt(num, 10));
+      } catch (_) {
+        return "";
+      }
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      try {
+        return String.fromCodePoint(parseInt(hex, 16));
+      } catch (_) {
+        return "";
+      }
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractMetaTag(html, attrName, attrValue) {
+  const esc = attrValue.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const patterns = [
+    new RegExp(`<meta[^>]*${attrName}=["']${esc}["'][^>]*content=["']([^"']+)["'][^>]*>`, "i"),
+    new RegExp(`<meta[^>]*content=["']([^"']+)["'][^>]*${attrName}=["']${esc}["'][^>]*>`, "i"),
+  ];
+  for (const rx of patterns) {
+    const m = html.match(rx);
+    if (m && m[1]) return decodeHtmlEntities(m[1]);
+  }
+  return "";
+}
+
+function extractHtmlMetadata(html, baseUrl) {
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title =
+    extractMetaTag(html, "property", "og:title") ||
+    extractMetaTag(html, "name", "twitter:title") ||
+    (titleMatch ? decodeHtmlEntities(titleMatch[1]) : "");
+
+  const description =
+    extractMetaTag(html, "property", "og:description") ||
+    extractMetaTag(html, "name", "twitter:description") ||
+    extractMetaTag(html, "name", "description") ||
+    "";
+
+  const siteName = extractMetaTag(html, "property", "og:site_name") || "";
+
+  let image =
+    extractMetaTag(html, "property", "og:image") ||
+    extractMetaTag(html, "name", "twitter:image") ||
+    "";
+
+  if (image) {
+    try {
+      image = new URL(image, baseUrl).href;
+    } catch (_) {
+      image = "";
+    }
+  }
+
+  return {
+    title: title.slice(0, 180),
+    description: description.slice(0, 320),
+    siteName: siteName.slice(0, 80),
+    image,
+  };
+}
+
+function fetchHtmlSnippet(targetUrl, redirectsLeft = 3) {
+  return new Promise((resolve) => {
+    let parsed;
+    try {
+      parsed = new URL(targetUrl);
+    } catch (_) {
+      return resolve(null);
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return resolve(null);
+    }
+
+    const client = parsed.protocol === "https:" ? https : http;
+    const req = client.request(
+      parsed,
+      {
+        method: "GET",
+        timeout: 4500,
+        rejectUnauthorized: false, // Allows previewing local LAN HTTPS tools too
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; HR-inter-ComLab/5.1; +LAN-Preview)",
+          Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5",
+          "Accept-Language": "de-DE,de;q=0.9,en;q=0.8",
+        },
+      },
+      (resp) => {
+        if (
+          resp.statusCode >= 300 &&
+          resp.statusCode < 400 &&
+          resp.headers.location &&
+          redirectsLeft > 0
+        ) {
+          resp.resume();
+          try {
+            const nextUrl = new URL(resp.headers.location, targetUrl).href;
+            return resolve(fetchHtmlSnippet(nextUrl, redirectsLeft - 1));
+          } catch (_) {
+            return resolve(null);
+          }
+        }
+
+        if (resp.statusCode < 200 || resp.statusCode >= 300) {
+          resp.resume();
+          return resolve(null);
+        }
+
+        const ctype = String(resp.headers["content-type"] || "").toLowerCase();
+        if (!ctype.includes("text/html") && !ctype.includes("application/xhtml")) {
+          resp.resume();
+          return resolve(null);
+        }
+
+        const chunks = [];
+        let bytes = 0;
+        const MAX_HTML = 350 * 1024;
+        resp.on("data", (chunk) => {
+          bytes += chunk.length;
+          chunks.push(chunk);
+          if (bytes >= MAX_HTML) {
+            resp.destroy();
+          }
+        });
+        resp.on("end", () => {
+          resolve({
+            finalUrl: targetUrl,
+            html: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+        resp.on("close", () => {
+          resolve({
+            finalUrl: targetUrl,
+            html: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+      }
+    );
+
+    req.on("timeout", () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.on("error", () => resolve(null));
+    req.end();
+  });
+}
+
+async function handleLinkPreview(req, res, searchParams) {
+  const token = getSessionTokenFromReq(req);
+  const user = store.getUserBySessionToken(token);
+  if (!user) {
+    return sendJson(res, 401, { error: "Nicht angemeldet." });
+  }
+
+  const rawUrl = String(searchParams.get("url") || "").trim();
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch (_) {
+    return sendJson(res, 400, { ok: false, error: "Ungültige URL." });
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return sendJson(res, 400, { ok: false, error: "Nur HTTP/HTTPS erlaubt." });
+  }
+
+  const cacheKey = parsed.href;
+  const cached = linkPreviewCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < LINK_CACHE_TTL_MS) {
+    return sendJson(res, 200, cached.data);
+  }
+
+  const fetched = await fetchHtmlSnippet(cacheKey);
+  let result;
+  if (fetched && fetched.html) {
+    const meta = extractHtmlMetadata(fetched.html, fetched.finalUrl);
+    result = {
+      ok: Boolean(meta.title || meta.description || meta.image),
+      url: fetched.finalUrl,
+      domain: parsed.hostname,
+      ...meta,
+    };
+  } else {
+    result = {
+      ok: false,
+      url: cacheKey,
+      domain: parsed.hostname,
+    };
+  }
+
+  if (linkPreviewCache.size > 250) {
+    const oldestKey = linkPreviewCache.keys().next().value;
+    if (oldestKey) linkPreviewCache.delete(oldestKey);
+  }
+  linkPreviewCache.set(cacheKey, { data: result, ts: Date.now() });
+  return sendJson(res, 200, result);
 }
 
 app.prepare().then(async () => {
@@ -273,7 +686,7 @@ app.prepare().then(async () => {
           return sendJson(res, 200, {
             ok: true,
             https: true,
-            version: "5.0.0",
+            version: "5.1.0",
             uptime: Math.round(process.uptime()),
           });
         }
@@ -285,6 +698,10 @@ app.prepare().then(async () => {
         if (req.method === "GET" && pathname === "/api/network-info") {
           const info = await getNetworkInfoWithQR(HTTPS_PORT, HTTP_PORT, "https");
           return sendJson(res, 200, info);
+        }
+
+        if (req.method === "GET" && pathname === "/api/link-preview") {
+          return await handleLinkPreview(req, res, parsedUrl.searchParams);
         }
 
         if (req.method === "GET" && pathname === "/api/auth/status") {
@@ -340,7 +757,7 @@ app.prepare().then(async () => {
         }
 
         if (req.method === "GET" && pathname.startsWith("/api/uploads/")) {
-          return handleServeUpload(req, res, pathname);
+          return handleServeUpload(req, res, pathname, parsedUrl.searchParams);
         }
 
         await handle(req, res);
@@ -642,10 +1059,10 @@ app.prepare().then(async () => {
     });
 
     // --- Messages ---
-    socket.on("message:send", ({ channelId, text, image, replyTo } = {}, ack) => {
+    socket.on("message:send", ({ channelId, text, image, attachments, replyTo } = {}, ack) => {
       const actor = getSocketUser(socket);
       if (!actor) return ack?.({ error: "Nicht angemeldet." });
-      const res = store.addMessage({ channelId, user: actor, text, image, replyTo });
+      const res = store.addMessage({ channelId, user: actor, text, image, attachments, replyTo });
       if (res.error) return ack?.({ error: res.error });
       io.to(`ch:${channelId}`).emit("message:new", res.message);
       ack?.({ message: res.message });
@@ -1020,7 +1437,7 @@ app.prepare().then(async () => {
 
     console.log("");
     console.log("============================================================");
-    console.log("  HR inter ComLab v5 — HTTPS, Voice, Moderation & Custom Emojis");
+    console.log("  HR inter ComLab v5.1 — Unlimited Files, Video, Code & Link Previews");
     console.log("============================================================");
     console.log(`  Lokal auf diesem PC : https://localhost:${HTTPS_PORT}`);
     console.log(`  HTTP-Weiterleitung  : http://localhost:${HTTP_PORT} -> HTTPS`);
