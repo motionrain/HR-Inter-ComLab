@@ -46,8 +46,16 @@ chmod +x install-and-start-linux.sh start-linux.sh
 ```
 Für spätere Starts reicht **`./start-linux.sh`**.
 
-### Update von v1–v4
-Deinen bestehenden Ordner `data/` einfach in den neuen `hr-inter-comlab`-Ordner kopieren — alle vorhandenen Benutzer, Channels, Nachrichten und Bilder werden beim ersten Start automatisch auf v5 migriert.
+### Update 5.1 Neuheiten
+Alle Dateiformate ohne Größenlimit: Über das +-Symbol, per Drag & Drop oder Strg+V lassen sich ab sofort alle Dateitypen versenden (Videos, PDFs, ZIPs, ISOs, Dokumente, Programme usw.) — auch mehrere Dateien gleichzeitig. Uploads werden auf dem Server direkt auf die Festplatte gestreamt (kein RAM-Limit) und im Browser mit Live-Fortschrittsbalken (MB / GB, %) und Abbrechen-Button angezeigt.
+
+Videos & Audio direkt im Chat abspielen: Hochgeladene Videos (.mp4, .webm, .mov, .m4v, .ogv, .mkv) und Audiodateien erscheinen direkt als eingebetteter Player mit Vor-/Zurückspulen (Accept-Ranges: bytes) sowie Download-Button mit Original-Dateinamen.
+
+Code-Blöcke & Inline-Code: Entweder direkt im Chat mit ```js ... ``` (oder `inline code`) schreiben oder den neuen </>-Button in der Eingabeleiste nutzen (mit Sprachauswahl, Tab-Einrückung, Syntax-Färbung und Kopieren-Button).
+
+Link-Vorschauen & Video-Links: Links im Chat erzeugen automatisch eine Vorschaukarte (Titel, Beschreibung, Vorschaubild — auch für lokale LAN-Webdienste). YouTube-, Vimeo- und direkte .mp4/.webm-Links lassen sich direkt im Chat abspielen.
+
+DeprecationWarning behoben: url.parse() wurde in server.js vollständig durch new URL(...) ersetzt.
 
 ---
 
