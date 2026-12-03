@@ -31,7 +31,7 @@
 
 ## Screenshot
 
-(./brand-assets/github-banner.png)
+![HR inter ComLab Banner](./brand-assets/github-banner.png)
 
 ### Windows (10 / 11)
 1. Alle 3 ZIP-Dateien in **denselben Zielordner** entpacken *(oder Part 1 entpacken und Part 2 & 3 einfach daneben liegen lassen — das Setup-Skript entpackt sie automatisch mit!)*.
